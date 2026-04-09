@@ -1,0 +1,55 @@
+import type { Metadata } from "next";
+import { Playfair_Display, Outfit } from "next/font/google";
+import "./globals.css";
+
+const playfair = Playfair_Display({
+  variable: "--font-playfair",
+  subsets: ["latin"],
+  display: "swap",
+  weight: ["400", "500", "600", "700"],
+});
+
+const outfit = Outfit({
+  variable: "--font-outfit",
+  subsets: ["latin"],
+  display: "swap",
+  weight: ["300", "400", "500", "600", "700"],
+});
+
+export const metadata: Metadata = {
+  title: "Lokavana — Riverside Farmstay | Luxury Nature Retreat",
+  description:
+    "Stay surrounded by flowing water, fresh air, and peaceful nature at Lokavana. An eco-friendly riverside farmstay offering luxurious rooms, organic living, and authentic farmstay experiences.",
+  keywords: [
+    "farmstay",
+    "riverside resort",
+    "eco-friendly",
+    "nature retreat",
+    "Lokavana",
+    "luxury farmstay",
+    "organic living",
+  ],
+  openGraph: {
+    title: "Lokavana — Riverside Farmstay",
+    description:
+      "A peaceful riverside escape surrounded by nature. Experience luxury, sustainability, and tranquility.",
+    type: "website",
+    locale: "en_US",
+    siteName: "Lokavana",
+  },
+};
+
+export default function RootLayout({
+  children,
+}: Readonly<{
+  children: React.ReactNode;
+}>) {
+  return (
+    <html
+      lang="en"
+      className={`${playfair.variable} ${outfit.variable} antialiased`}
+    >
+      <body className="min-h-screen flex flex-col">{children}</body>
+    </html>
+  );
+}

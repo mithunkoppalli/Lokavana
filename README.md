@@ -44,6 +44,25 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
+### Razorpay Payment Setup
+
+Install the required dependencies:
+
+```bash
+npm install razorpay
+npm install crypto
+npm install react-hot-toast
+```
+
+Add these variables in `.env.local`:
+
+```env
+RAZORPAY_KEY_ID=
+RAZORPAY_KEY_SECRET=
+NEXT_PUBLIC_RAZORPAY_KEY_ID=
+MONGODB_URI=
+```
+
 ### Production Build
 
 ```bash

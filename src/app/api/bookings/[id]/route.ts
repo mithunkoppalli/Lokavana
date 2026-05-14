@@ -4,15 +4,18 @@ import { Booking } from '@/models/Booking';
 import { isAuthenticated } from '@/lib/auth';
 import { sendStatusUpdate } from '@/lib/mailer';
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+type RouteContext = { params: Promise<{ id: string }> };
+
+export async function GET(request: NextRequest, context: RouteContext) {
   try {
+    const { id } = await context.params;
     const user = isAuthenticated(request);
     if (!user) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
     await dbConnect();
-    const booking = await Booking.findById(params.id);
+    const booking = await Booking.findById(id);
 
     if (!booking) {
       return NextResponse.json({ success: false, error: 'Booking not found' }, { status: 404 });
@@ -24,8 +27,9 @@ export async function GET(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function PUT(request: NextRequest, { params }: { params: { id: string } }) {
+export async function PUT(request: NextRequest, context: RouteContext) {
   try {
+    const { id } = await context.params;
     const user = isAuthenticated(request);
     if (!user) {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
@@ -33,7 +37,7 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
 
     await dbConnect();
     const body = await request.json();
-    const booking = await Booking.findByIdAndUpdate(params.id, body, {
+    const booking = await Booking.findByIdAndUpdate(id, body, {
       new: true,
       runValidators: true,
     });
@@ -68,15 +72,16 @@ export async function PUT(request: NextRequest, { params }: { params: { id: stri
   }
 }
 
-export async function DELETE(request: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(request: NextRequest, context: RouteContext) {
   try {
+    const { id } = await context.params;
     const user = isAuthenticated(request);
     if (!user || user.role !== 'admin') {
       return NextResponse.json({ success: false, error: 'Unauthorized' }, { status: 401 });
     }
 
     await dbConnect();
-    const booking = await Booking.findByIdAndDelete(params.id);
+    const booking = await Booking.findByIdAndDelete(id);
 
     if (!booking) {
       return NextResponse.json({ success: false, error: 'Booking not found' }, { status: 404 });

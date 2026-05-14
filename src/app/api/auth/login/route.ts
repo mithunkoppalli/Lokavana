@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const token = generateToken(user._id as string, user.role);
+    const token = generateToken(String(user._id), user.role);
 
     // Set token in HTTP-only cookie
     const response = NextResponse.json(

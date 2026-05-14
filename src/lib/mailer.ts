@@ -47,6 +47,32 @@ const FOOTER_HTML = `
   </tr>
 `;
 
+function formatCurrency(amount?: number): string {
+  if (typeof amount !== "number" || Number.isNaN(amount)) {
+    return "—";
+  }
+
+  return `₹${amount.toLocaleString("en-IN")}`;
+}
+
+function formatDate(dateInput?: string | Date): string {
+  if (!dateInput) {
+    return "—";
+  }
+
+  const date = typeof dateInput === "string" ? new Date(dateInput) : dateInput;
+  if (Number.isNaN(date.getTime())) {
+    return "—";
+  }
+
+  return date.toLocaleDateString("en-IN", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
 // --- Booking type expected by mailer functions ---
 export interface BookingEmailData {
   _id?: string;
@@ -63,6 +89,25 @@ export interface BookingEmailData {
   advanceAmount?: number;
   paymentOption?: string;
   status?: string;
+}
+
+export interface PaidBookingEmailData {
+  bookingId: string;
+  paymentId: string;
+  paymentStatus: "Successful";
+  paymentType: "advance" | "full";
+  amountPaid: number;
+  totalAmount: number;
+  remainingAmount?: number;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  checkInDate: string | Date;
+  checkOutDate: string | Date;
+  roomType: string;
+  numberOfRooms: number;
+  guests: number;
+  timestamp: string;
 }
 
 /**
@@ -241,6 +286,157 @@ export async function sendStatusUpdate(booking: BookingEmailData): Promise<void>
     from: `"Lokavana Riverside Farmstay" <${process.env.SMTP_USER}>`,
     to: booking.email.trim(),
     subject: `Your Lokavana Booking is ${status.charAt(0).toUpperCase() + status.slice(1)}`,
+    html,
+  });
+}
+
+export async function sendBookingConfirmationEmail(booking: PaidBookingEmailData): Promise<void> {
+  const firstName = escapeHtml(booking.customerName.trim().split(" ")[0] || booking.customerName.trim());
+  const paymentTypeLabel = booking.paymentType === "advance" ? "30% Advance" : "Full Payment";
+  const remainingAmount = booking.paymentType === "advance" ? formatCurrency(booking.remainingAmount) : "₹0";
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
+<body style="margin:0;padding:0;background-color:#0f241a;font-family:Arial,Helvetica,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:linear-gradient(180deg,#0f241a 0%,#1a3c2a 100%);padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background-color:#f8f5ef;border-radius:16px;overflow:hidden;border:1px solid #c8a96a33;">
+          <tr>
+            <td style="background:linear-gradient(135deg,#1a3c2a 0%,#2d5e3f 50%,#8b7355 100%);padding:36px 28px;text-align:center;">
+              <div style="font-size:44px;line-height:1;margin-bottom:10px;">🌿</div>
+              <h1 style="margin:0;color:#faf6f0;font-size:28px;letter-spacing:1px;">Lokavana</h1>
+              <p style="margin:8px 0 0;color:#f0e3c7;font-size:12px;letter-spacing:2px;text-transform:uppercase;">Booking Confirmed</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:32px 28px 8px;">
+              <p style="margin:0 0 12px;color:#1a3c2a;font-size:18px;font-weight:700;">Dear ${firstName},</p>
+              <p style="margin:0 0 18px;color:#2c2c2c;font-size:15px;line-height:1.7;">Your payment has been received successfully and your stay at Lokavana Farmstay is now confirmed. Below is your booking summary.</p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 28px 24px;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border:1px solid #e7dcc6;border-radius:12px;overflow:hidden;">
+                <tr>
+                  <td colspan="2" style="padding:16px 18px;background-color:#1a3c2a;color:#f8f5ef;font-size:14px;font-weight:700;letter-spacing:.5px;">Booking Summary</td>
+                </tr>
+                ${[
+                  ["Booking ID", `#${escapeHtml(booking.bookingId)}`],
+                  ["Payment Status", escapeHtml(booking.paymentStatus)],
+                  ["Payment ID", escapeHtml(booking.paymentId)],
+                  ["Check-in", formatDate(booking.checkInDate)],
+                  ["Check-out", formatDate(booking.checkOutDate)],
+                  ["Room Type", escapeHtml(booking.roomType)],
+                  ["Number of Rooms", String(booking.numberOfRooms)],
+                  ["Guests", String(booking.guests)],
+                  ["Amount Paid", formatCurrency(booking.amountPaid)],
+                  ["Payment Type", paymentTypeLabel],
+                  ["Remaining Amount", remainingAmount],
+                ]
+                  .map(
+                    ([label, value], index) => `
+                    <tr>
+                      <td style="padding:12px 18px;border-bottom:1px solid #efe4d2;background:${index % 2 === 0 ? "#faf6f0" : "#ffffff"};color:#1a3c2a;font-weight:700;font-size:13px;width:180px;">${label}</td>
+                      <td style="padding:12px 18px;border-bottom:1px solid #efe4d2;background:${index % 2 === 0 ? "#faf6f0" : "#ffffff"};color:#2c2c2c;font-size:13px;">${value}</td>
+                    </tr>`
+                  )
+                  .join("")}
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 28px 24px;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="background:linear-gradient(135deg,#f0ebe3 0%,#f8f5ef 100%);border-radius:12px;border:1px solid #e7dcc6;">
+                <tr>
+                  <td style="padding:18px 20px;color:#1a3c2a;font-size:14px;line-height:1.7;">
+                    <strong>Contact:</strong><br/>
+                    Lokavana Riverside Farmstay<br/>
+                    +91 78996 16501<br/>
+                    lokavana.in
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0 28px 32px;color:#8b7355;font-size:13px;line-height:1.7;">
+              Thank you for choosing Lokavana. We look forward to hosting you.
+            </td>
+          </tr>
+          ${FOOTER_HTML}
+        </table>
+      </td>
+    </tr>
+  </table>
+</body></html>`;
+
+  await transporter.sendMail({
+    from: `"Lokavana Farmstay" <${process.env.SMTP_USER}>`,
+    to: booking.customerEmail.trim(),
+    subject: "Booking Confirmed – Lokavana Farmstay",
+    html,
+  });
+}
+
+export async function sendAdminBookingNotification(booking: PaidBookingEmailData): Promise<void> {
+  const timestampLabel = new Date(booking.timestamp).toLocaleString("en-IN", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
+  const html = `<!DOCTYPE html><html><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/></head>
+<body style="margin:0;padding:0;background-color:#0f241a;font-family:Arial,Helvetica,sans-serif;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="background:linear-gradient(180deg,#0f241a 0%,#1a3c2a 100%);padding:32px 16px;">
+    <tr>
+      <td align="center">
+        <table width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background-color:#f8f5ef;border-radius:16px;overflow:hidden;border:1px solid #c8a96a33;">
+          <tr>
+            <td style="background:linear-gradient(135deg,#1a3c2a 0%,#2d5e3f 50%,#8b7355 100%);padding:28px;text-align:center;">
+              <h1 style="margin:0;color:#faf6f0;font-size:26px;">New Paid Booking Received</h1>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              <table width="100%" cellpadding="0" cellspacing="0" style="background-color:#ffffff;border:1px solid #e7dcc6;border-radius:12px;overflow:hidden;">
+                ${[
+                  ["Customer Name", escapeHtml(booking.customerName)],
+                  ["Email", `<a href="mailto:${escapeHtml(booking.customerEmail)}" style="color:#8b7355;">${escapeHtml(booking.customerEmail)}</a>`],
+                  ["Phone", escapeHtml(booking.customerPhone)],
+                  ["Booking ID", `#${escapeHtml(booking.bookingId)}`],
+                  ["Payment ID", escapeHtml(booking.paymentId)],
+                  ["Amount Paid", formatCurrency(booking.amountPaid)],
+                  ["Payment Type", booking.paymentType === "advance" ? "30% Advance" : "Full Payment"],
+                  ["Stay Dates", `${formatDate(booking.checkInDate)} to ${formatDate(booking.checkOutDate)}`],
+                  ["Guests", String(booking.guests)],
+                  ["Room Details", `${escapeHtml(booking.roomType)} · ${booking.numberOfRooms} room(s)`],
+                  ["Timestamp", timestampLabel],
+                ]
+                  .map(
+                    ([label, value], index) => `
+                    <tr>
+                      <td style="padding:12px 18px;border-bottom:1px solid #efe4d2;background:${index % 2 === 0 ? "#faf6f0" : "#ffffff"};color:#1a3c2a;font-weight:700;font-size:13px;width:170px;">${label}</td>
+                      <td style="padding:12px 18px;border-bottom:1px solid #efe4d2;background:${index % 2 === 0 ? "#faf6f0" : "#ffffff"};color:#2c2c2c;font-size:13px;">${value}</td>
+                    </tr>`
+                  )
+                  .join("")}
+              </table>
+            </td>
+          </tr>
+          ${FOOTER_HTML}
+        </table>
+      </td>
+    </tr>
+  </table>
+</body></html>`;
+
+  await transporter.sendMail({
+    from: `"Lokavana Farmstay" <${process.env.SMTP_USER}>`,
+    to: process.env.ADMIN_EMAIL,
+    subject: "New Paid Booking Received",
     html,
   });
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Outfit } from "next/font/google";
+import { Toaster } from "react-hot-toast";
 import "./globals.css";
 
 const playfair = Playfair_Display({
@@ -54,7 +55,19 @@ export default function RootLayout({
       lang="en"
       className={`${playfair.variable} ${outfit.variable} antialiased`}
     >
-      <body className="min-h-screen flex flex-col">{children}</body>
+      <body className="min-h-screen flex flex-col">
+        {children}
+        <Toaster
+          position="top-right"
+          toastOptions={{
+            style: {
+              background: "#173A2D",
+              color: "#F6F2E8",
+              border: "1px solid #A88E52",
+            },
+          }}
+        />
+      </body>
     </html>
   );
 }

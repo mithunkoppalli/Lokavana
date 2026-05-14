@@ -2,9 +2,9 @@
 
 import { useState, useMemo } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import LuxuryDatePicker from "@/components/LuxuryDatePicker";
+import toast from "react-hot-toast";
 
 // --- Types ---
 type Step = 1 | 2 | 3 | 4;
@@ -22,6 +22,54 @@ interface BookingState {
   phone: string;
   agreedToTerms: boolean;
   paymentOption: "advance" | "full" | null;
+}
+
+interface RazorpayOrderResponse {
+  success: boolean;
+  order_id: string;
+  amount: number;
+  currency: string;
+  error?: string;
+}
+
+interface RazorpayVerifyResponse {
+  success: boolean;
+  bookingId?: string;
+  warning?: string;
+  error?: string;
+}
+
+interface RazorpayPaymentSuccess {
+  razorpay_payment_id: string;
+  razorpay_order_id: string;
+  razorpay_signature: string;
+}
+
+interface RazorpayOptions {
+  key: string;
+  amount: number;
+  currency: string;
+  name: string;
+  description: string;
+  order_id: string;
+  prefill: {
+    name: string;
+    email: string;
+    contact: string;
+  };
+  theme: {
+    color: string;
+  };
+  handler: (response: RazorpayPaymentSuccess) => Promise<void>;
+}
+
+declare global {
+  interface Window {
+    Razorpay: new (options: RazorpayOptions) => {
+      open: () => void;
+      on: (event: string, callback: (response: { error?: { description?: string } }) => void) => void;
+    };
+  }
 }
 
 // --- Pricing Data ---
@@ -72,12 +120,28 @@ const getDatesInRange = (startDate: string, endDate: string) => {
   return dates;
 };
 
+const loadRazorpayScript = () => {
+  return new Promise<boolean>((resolve) => {
+    if (typeof window !== "undefined" && window.Razorpay) {
+      resolve(true);
+      return;
+    }
+
+    const script = document.createElement("script");
+    script.src = "https://checkout.razorpay.com/v1/checkout.js";
+    script.async = true;
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
+
 export default function BookingPage() {
   const router = useRouter();
   const [step, setStep] = useState<Step>(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
+  const [paymentStatusMessage, setPaymentStatusMessage] = useState("");
 
   const [bookingData, setBookingData] = useState<BookingState>({
     checkIn: "",
@@ -141,46 +205,112 @@ export default function BookingPage() {
 
   // --- Submit Handler ---
   const handleConfirm = async () => {
+    if (isSubmitting) {
+      return;
+    }
+
     setIsSubmitting(true);
     setErrorMsg("");
 
-    const advanceAmount = totalPrice * 0.3;
+    const advanceAmount = Math.round(totalPrice * 0.3);
     const paymentAmount = bookingData.paymentOption === "advance" ? advanceAmount : totalPrice;
 
-    const message = `
-      --- BOOKING DETAILS ---
-      Room Type: ${bookingData.roomType}
-      Number of Rooms: ${bookingData.numberOfRooms}
-      Total Nights: ${nights} (${weekdayNights} weekdays, ${weekendNights} weekends)
-      Total Price: ₹${totalPrice.toLocaleString()}
-      Payment Option: ${bookingData.paymentOption === "advance" ? "30% Advance" : "100% Full Payment"}
-      Amount to Pay Now: ₹${paymentAmount.toLocaleString()}
-    `.trim();
-
     try {
-      const res = await fetch("/api/contact", {
+      const isRazorpayLoaded = await loadRazorpayScript();
+      if (!isRazorpayLoaded) {
+        throw new Error("Razorpay SDK failed to load.");
+      }
+
+      const orderRes = await fetch("/api/payment/create-order", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          name: bookingData.name,
-          email: bookingData.email,
-          phone: bookingData.phone,
-          checkin: bookingData.checkIn,
-          checkout: bookingData.checkOut,
-          guests: bookingData.guests.toString(),
-          message,
-        }),
+        body: JSON.stringify({ amount: paymentAmount }),
       });
 
-      const data = await res.json();
-      if (data.success) {
-        setIsSuccess(true);
-      } else {
-        setErrorMsg(data.error || "Failed to submit booking. Please try again.");
+      const orderData = (await orderRes.json()) as RazorpayOrderResponse;
+      if (!orderRes.ok || !orderData.success) {
+        throw new Error(orderData.error || "Unable to initiate payment.");
       }
+
+      const razorpayKey = process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID;
+      if (!razorpayKey) {
+        throw new Error("Payment key is not configured.");
+      }
+
+      const options: RazorpayOptions = {
+        key: razorpayKey,
+        amount: orderData.amount,
+        currency: orderData.currency,
+        name: "Lokavana",
+        description: "Farmstay Booking",
+        order_id: orderData.order_id,
+        prefill: {
+          name: bookingData.name,
+          email: bookingData.email,
+          contact: bookingData.phone,
+        },
+        theme: {
+          color: "#A88E52",
+        },
+        handler: async (response: RazorpayPaymentSuccess) => {
+          try {
+            setPaymentStatusMessage("Payment successful. Sending confirmation...");
+            const verifyRes = await fetch("/api/payment/verify", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                razorpay_payment_id: response.razorpay_payment_id,
+                razorpay_order_id: response.razorpay_order_id,
+                razorpay_signature: response.razorpay_signature,
+                bookingData,
+                totalAmount: totalPrice,
+                amountPaid: paymentAmount,
+                nights,
+              }),
+            });
+
+            const verifyData = (await verifyRes.json()) as RazorpayVerifyResponse;
+
+            if (!verifyRes.ok || !verifyData.success) {
+              throw new Error(verifyData.error || "Payment verification failed.");
+            }
+
+            if (verifyData.warning) {
+              toast(verifyData.warning, { icon: "⚠️" });
+            } else {
+              toast.success("Payment successful! Booking confirmed.");
+            }
+
+            setPaymentStatusMessage("Booking confirmed. Redirecting...");
+            setTimeout(() => router.push("/booking-success"), 700);
+          } catch (verificationError) {
+            const errorMessage =
+              verificationError instanceof Error
+                ? verificationError.message
+                : "Payment failed. Try again.";
+            setErrorMsg(errorMessage);
+            setPaymentStatusMessage("");
+            toast.error("Payment failed. Try again.");
+          } finally {
+            setIsSubmitting(false);
+          }
+        },
+      };
+
+      const razorpay = new window.Razorpay(options);
+      razorpay.on("payment.failed", (response) => {
+        const failedMessage = response?.error?.description || "Payment failed. Try again.";
+        setErrorMsg(failedMessage);
+        setPaymentStatusMessage("");
+        toast.error("Payment failed. Try again.");
+        setIsSubmitting(false);
+      });
+      razorpay.open();
     } catch (err) {
-      setErrorMsg("An unexpected error occurred.");
-    } finally {
+      const message = err instanceof Error ? err.message : "An unexpected error occurred.";
+      setErrorMsg(message);
+      setPaymentStatusMessage("");
+      toast.error("Payment failed. Try again.");
       setIsSubmitting(false);
     }
   };
@@ -510,6 +640,12 @@ export default function BookingPage() {
         </div>
       )}
 
+      {paymentStatusMessage && !errorMsg && (
+        <div className="mb-6 p-4 bg-accent/10 text-accent-light rounded-xl border border-accent/30 text-sm">
+          {paymentStatusMessage}
+        </div>
+      )}
+
       <div className="mb-8 flex items-start gap-3">
         <input
           type="checkbox"
@@ -538,76 +674,44 @@ export default function BookingPage() {
     </div>
   );
 
-  const renderSuccess = () => {
-    const paymentAmount = bookingData.paymentOption === "advance" ? totalPrice * 0.3 : totalPrice;
-    return (
-      <div className="text-center py-12 animate-fade-in-up">
-        <div className="w-20 h-20 bg-accent/20 rounded-full flex items-center justify-center mx-auto mb-6 text-accent-light border border-accent/30">
-          <svg className="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-          </svg>
-        </div>
-        <h2 className="heading-lg text-cream text-3xl mb-4">Booking Request Sent!</h2>
-        <p className="text-cream/80 max-w-md mx-auto mb-6">
-          Thank you, {bookingData.name.split(" ")[0]}! We have received your booking request for {bookingData.roomType}.
-        </p>
-        <div className="bg-primary/40 p-4 rounded-xl border border-cream/20 max-w-md mx-auto mb-8 text-left">
-          <p className="text-sm text-cream mb-2"><span className="font-medium text-cream/80">Amount to Pay:</span> ₹{paymentAmount.toLocaleString()}</p>
-          <p className="text-sm text-accent-light font-medium">We'll contact you on {bookingData.phone} / {bookingData.email} to complete payment.</p>
-        </div>
-        <button onClick={() => router.push("/")} className="btn-accent">
-          Return Home
-        </button>
-      </div>
-    );
-  };
-
   return (
     <main className="min-h-screen bg-primary-dark pt-32 pb-24">
       <div className="max-w-4xl mx-auto px-5 md:px-8">
 
         {/* Header */}
-        {!isSuccess && (
-          <div className="text-center mb-12">
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary border border-cream/20 mb-4">
-              <div className="w-1.5 h-1.5 rounded-full bg-accent-light animate-pulse" />
-              <span className="text-cream/90 text-[10px] font-medium tracking-[0.2em] uppercase">
-                Reservations
-              </span>
-            </div>
-            <h1 className="heading-xl text-cream text-4xl md:text-5xl mb-4">Book Your Stay</h1>
-            <p className="text-cream/70 tracking-wide uppercase text-sm">Experience the serenity of Lokavana</p>
+        <div className="text-center mb-12">
+          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-primary border border-cream/20 mb-4">
+            <div className="w-1.5 h-1.5 rounded-full bg-accent-light animate-pulse" />
+            <span className="text-cream/90 text-[10px] font-medium tracking-[0.2em] uppercase">
+              Reservations
+            </span>
           </div>
-        )}
+          <h1 className="heading-xl text-cream text-4xl md:text-5xl mb-4">Book Your Stay</h1>
+          <p className="text-cream/70 tracking-wide uppercase text-sm">Experience the serenity of Lokavana</p>
+        </div>
 
         {/* Steps Indicator */}
-        {!isSuccess && (
-          <div className="flex justify-between items-center mb-12 relative max-w-2xl mx-auto">
-            <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-cream/20 -z-10 -translate-y-1/2" />
-            <div className="absolute top-1/2 left-0 h-[2px] bg-accent -z-10 -translate-y-1/2 transition-all duration-500" style={{ width: `${((step - 1) / 3) * 100}%` }} />
+        <div className="flex justify-between items-center mb-12 relative max-w-2xl mx-auto">
+          <div className="absolute top-1/2 left-0 right-0 h-[2px] bg-cream/20 -z-10 -translate-y-1/2" />
+          <div className="absolute top-1/2 left-0 h-[2px] bg-accent -z-10 -translate-y-1/2 transition-all duration-500" style={{ width: `${((step - 1) / 3) * 100}%` }} />
 
-            {[1, 2, 3, 4].map((s) => (
-              <div
-                key={s}
-                className={`w-10 h-10 rounded-full flex items-center justify-center font-medium transition-colors ${step >= s ? "bg-accent text-white" : "bg-primary border-2 border-cream/20 text-cream/50"
-                  }`}
-              >
-                {s}
-              </div>
-            ))}
-          </div>
-        )}
+          {[1, 2, 3, 4].map((s) => (
+            <div
+              key={s}
+              className={`w-10 h-10 rounded-full flex items-center justify-center font-medium transition-colors ${step >= s ? "bg-accent text-white" : "bg-primary border-2 border-cream/20 text-cream/50"
+                }`}
+            >
+              {s}
+            </div>
+          ))}
+        </div>
 
         {/* Form Container */}
         <div className="bg-primary/80 rounded-2xl shadow-2xl border border-cream/10 p-6 md:p-10">
-          {isSuccess ? renderSuccess() : (
-            <>
-              {step === 1 && renderStep1()}
-              {step === 2 && renderStep2()}
-              {step === 3 && renderStep3()}
-              {step === 4 && renderStep4()}
-            </>
-          )}
+          {step === 1 && renderStep1()}
+          {step === 2 && renderStep2()}
+          {step === 3 && renderStep3()}
+          {step === 4 && renderStep4()}
         </div>
 
       </div>

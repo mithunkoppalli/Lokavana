@@ -33,7 +33,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (user) {
-      const token = generateToken(user._id as string, user.role);
+      const token = generateToken(String(user._id), user.role);
 
       const response = NextResponse.json(
         {

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect, type FormEvent } from "react";
+import LuxuryDatePicker from "./LuxuryDatePicker";
 
 interface FormData {
   name: string;
@@ -151,7 +152,7 @@ export default function Contact() {
     <section
       id="contact"
       ref={sectionRef}
-      className="reveal py-24 md:py-32 bg-primary-dark relative overflow-hidden"
+      className="reveal py-24 md:py-32 bg-primary-dark relative"
     >
       {/* Background decoration */}
       <div className="absolute inset-0 opacity-5">
@@ -188,7 +189,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <p className="text-cream text-sm font-medium">Location</p>
-                  <p className="text-cream/60 text-sm">Riverside, Nature Valley</p>
+                  <p className="text-cream/60 text-sm">K. Shettihalli, Srirangapatna, Karnataka, 571807</p>
                 </div>
               </div>
 
@@ -200,7 +201,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <p className="text-cream text-sm font-medium">Email</p>
-                  <p className="text-cream/60 text-sm">hello@lokavana.com</p>
+                  <p className="text-cream/60 text-sm">kaushaloff@gmail.com</p>
                 </div>
               </div>
 
@@ -212,7 +213,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <p className="text-cream text-sm font-medium">Phone</p>
-                  <p className="text-cream/60 text-sm">+91 98765 43210</p>
+                  <p className="text-cream/60 text-sm">+91 78996 16501</p>
                 </div>
               </div>
             </div>
@@ -267,7 +268,7 @@ export default function Contact() {
                   type="tel"
                   value={formData.phone}
                   onChange={(e) => handleChange("phone", e.target.value)}
-                  placeholder="+91 98765 43210"
+                  placeholder="+91 78996 16501"
                   className={`input-field rounded-lg ${errors.phone ? "!border-red-400" : ""}`}
                 />
                 {errors.phone && (
@@ -277,33 +278,27 @@ export default function Contact() {
 
               {/* Check-in / Check-out row */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="contact-checkin" className="text-cream/80 text-sm font-medium mb-2 block">
-                    Check-in Date
-                  </label>
-                  <input
-                    id="contact-checkin"
-                    type="date"
+                <div className={errors.checkin ? "luxury-datepicker--error" : ""}>
+                  <LuxuryDatePicker
+                    label="Check-in Date"
                     value={formData.checkin}
-                    min={today}
-                    onChange={(e) => handleChange("checkin", e.target.value)}
-                    className={`input-field rounded-lg ${errors.checkin ? "!border-red-400" : ""}`}
+                    minDate={today}
+                    onChange={(val) => handleChange("checkin", val)}
+                    placeholder="DD-MM-YYYY"
+                    position="left"
                   />
                   {errors.checkin && (
                     <p className="text-red-400 text-xs mt-1.5">{errors.checkin}</p>
                   )}
                 </div>
-                <div>
-                  <label htmlFor="contact-checkout" className="text-cream/80 text-sm font-medium mb-2 block">
-                    Check-out Date
-                  </label>
-                  <input
-                    id="contact-checkout"
-                    type="date"
+                <div className={errors.checkout ? "luxury-datepicker--error" : ""}>
+                  <LuxuryDatePicker
+                    label="Check-out Date"
                     value={formData.checkout}
-                    min={formData.checkin || today}
-                    onChange={(e) => handleChange("checkout", e.target.value)}
-                    className={`input-field rounded-lg ${errors.checkout ? "!border-red-400" : ""}`}
+                    minDate={formData.checkin || today}
+                    onChange={(val) => handleChange("checkout", val)}
+                    placeholder="DD-MM-YYYY"
+                    position="right"
                   />
                   {errors.checkout && (
                     <p className="text-red-400 text-xs mt-1.5">{errors.checkout}</p>

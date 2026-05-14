@@ -69,7 +69,7 @@ export default function OrganicLiving() {
           <div className="relative group">
             <div className="relative overflow-hidden rounded-lg aspect-[4/5] img-hover-zoom">
               <Image
-                src="/images/IMG_3959.webp"
+                src="/images/290d585d-3977-4cee-a83f-699dda9c6151.webp"
                 alt="Eco-friendly farmstay cottage surrounded by organic garden at Lokavana"
                 fill
                 className="object-cover"

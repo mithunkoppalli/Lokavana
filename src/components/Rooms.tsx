@@ -1,33 +1,36 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 const rooms = [
   {
     id: "room-double",
-    title: "Normal Double Bedroom",
-    image: "/images/IMG_3964.webp",
-    price: "₹3,500",
+    title: "Deluxe Room",
+    image: "/images/IMG_4119.webp",
+    price: "₹4,200",
     per: "/ night",
     features: [
       { icon: "🛏️", text: "Spacious king-size bed" },
       { icon: "🚿", text: "Attached bathroom" },
       { icon: "🌿", text: "Panoramic nature view" },
+      { icon: "🍳", text: "Breakfast is Complementary" },
     ],
     description:
       "A luxurious private room with stunning views of the surrounding forest and river. Perfect for couples and solo travelers seeking tranquility.",
   },
   {
     id: "room-dorm",
-    title: "Dorm Room",
-    image: "/images/IMG_4071.webp",
-    price: "₹1,200",
-    per: "/ bed / night",
+    title: "Excel Room",
+    image: "/images/IMG_4217.webp",
+    price: "₹6,200",
+    per: "/ night",
     features: [
       { icon: "🛌", text: "Comfortable multiple beds" },
       { icon: "👥", text: "Suitable for groups" },
       { icon: "💰", text: "Budget friendly" },
+      { icon: "🍳", text: "Breakfast is Complementary" },
     ],
     description:
       "Shared accommodation designed for social travelers and groups. Clean, comfortable, and surrounded by nature at an accessible price.",
@@ -53,10 +56,7 @@ export default function Rooms() {
     return () => observer.disconnect();
   }, []);
 
-  const scrollToContact = () => {
-    const el = document.querySelector("#contact");
-    if (el) el.scrollIntoView({ behavior: "smooth" });
-  };
+
 
   return (
     <section
@@ -131,8 +131,8 @@ export default function Rooms() {
                 </div>
 
                 {/* Book button */}
-                <button
-                  onClick={scrollToContact}
+                <Link
+                  href="/booking"
                   className="btn-primary w-full justify-center"
                 >
                   Book Now
@@ -149,7 +149,7 @@ export default function Rooms() {
                       d="M17 8l4 4m0 0l-4 4m4-4H3"
                     />
                   </svg>
-                </button>
+                </Link>
               </div>
             </article>
           ))}

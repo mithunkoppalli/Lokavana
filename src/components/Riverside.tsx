@@ -78,7 +78,7 @@ export default function Riverside() {
           <div className="relative group order-1 lg:order-2">
             <div className="relative overflow-hidden rounded-2xl aspect-[4/5] img-hover-zoom">
               <Image
-                src="/images/IMG_3952.webp"
+                src="/images/IMG_4256.webp"
                 alt="Serene riverside view at Lokavana with flowing water and lush greenery"
                 fill
                 className="object-cover"

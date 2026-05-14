@@ -1,10 +1,3 @@
-import type { NextConfig } from "next";
+const nextConfig = {}
 
-const nextConfig: NextConfig = {
-  images: {
-    formats: ["image/webp"],
-    qualities: [75, 85],
-  },
-};
-
-export default nextConfig;
+export default nextConfig

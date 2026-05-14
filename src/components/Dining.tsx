@@ -34,7 +34,7 @@ export default function Dining() {
           <div className="relative group">
             <div className="relative overflow-hidden rounded-2xl aspect-[4/5] img-hover-zoom">
               <Image
-                src="/images/IMG_3956.webp"
+                src="/images/19944117-e7e0-4a6f-b7b3-414680a43c29.webp"
                 alt="Dining experience at Lokavana with fresh local cuisine"
                 fill
                 className="object-cover"

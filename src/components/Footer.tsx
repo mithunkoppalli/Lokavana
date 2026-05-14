@@ -61,13 +61,13 @@ export default function Footer() {
             </h4>
             <div className="space-y-3 text-sm">
               <p className="text-cream/50">
-                <span className="text-cream/70">Email:</span> hello@lokavana.com
+                <span className="text-cream/70">Email:</span> kaushaloff@gmail.com
               </p>
               <p className="text-cream/50">
-                <span className="text-cream/70">Phone:</span> +91 98765 43210
+                <span className="text-cream/70">Phone:</span> +91 78996 16501
               </p>
               <p className="text-cream/50">
-                <span className="text-cream/70">Location:</span> Riverside, Nature Valley
+                <span className="text-cream/70">Location:</span> K. Shettihalli, Srirangapatna, Karnataka, 571807
               </p>
             </div>
           </div>

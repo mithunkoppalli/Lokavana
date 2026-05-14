@@ -4,10 +4,10 @@ import Image from "next/image";
 import { useEffect, useRef } from "react";
 
 const images = [
-  { src: "/images/IMG_3950.webp", alt: "Lokavana resort view with lush greenery", label: "Resort" },
-  { src: "/images/IMG_3952.webp", alt: "Serene riverside setting at Lokavana", label: "Riverside" },
-  { src: "/images/IMG_3956.webp", alt: "Beautiful nature surroundings at Lokavana farmstay", label: "Nature" },
-  { src: "/images/IMG_3957.webp", alt: "Peaceful morning at Lokavana retreat", label: "Retreat" },
+  { src: "/images/IMG_4167.webp", alt: "Lokavana resort pool area at night", label: "Resort" },
+  { src: "/images/IMG_4256.webp", alt: "Serene riverside setting at Lokavana", label: "Riverside" },
+  { src: "/images/IMG_4257.webp", alt: "Beautiful nature surroundings at Lokavana farmstay", label: "Nature" },
+  { src: "/images/IMG_4119.webp", alt: "Peaceful retreat bedroom at Lokavana", label: "Retreat" },
 ];
 
 export default function Nature() {

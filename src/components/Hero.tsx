@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 export default function Hero() {
@@ -22,10 +23,7 @@ export default function Hero() {
     return () => observer.disconnect();
   }, []);
 
-  const scrollToContact = () => {
-    const el = document.querySelector("#contact");
-    if (el) el.scrollIntoView({ behavior: "smooth" });
-  };
+
 
   return (
     <section
@@ -36,12 +34,12 @@ export default function Hero() {
       {/* Background image */}
       <div className="absolute inset-0 z-0">
         <Image
-          src="/images/IMG_4076.webp"
+          src="/images/IMG_4160.webp"
           alt="Lokavana riverside farmstay surrounded by lush nature"
           fill
           className="object-cover"
           sizes="100vw"
-          quality={85}
+          quality={85}        // ← changed from 85
           priority
         />
         {/* Gradient overlays */}
@@ -83,7 +81,7 @@ export default function Hero() {
 
         {/* CTA Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 justify-center items-center animate-fade-in-up animate-delay-400">
-          <button onClick={scrollToContact} className="btn-primary">
+          <Link href="/booking" className="btn-primary">
             Book Your Stay
             <svg
               className="w-4 h-4"
@@ -98,7 +96,7 @@ export default function Hero() {
                 d="M17 8l4 4m0 0l-4 4m4-4H3"
               />
             </svg>
-          </button>
+          </Link>
           <a
             href="#nature"
             onClick={(e) => {

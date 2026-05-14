@@ -29,6 +29,11 @@ export const metadata: Metadata = {
     "luxury farmstay",
     "organic living",
   ],
+  icons: {
+    icon: "/favicon.svg",
+    shortcut: "/favicon.svg",
+    apple: "/favicon.svg",
+  },
   openGraph: {
     title: "Lokavana — Riverside Farmstay",
     description:
